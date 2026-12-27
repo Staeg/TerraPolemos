@@ -3,7 +3,7 @@
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { chooseSquads, sketch } from '../src/ai/opponent.ts';
-import { UNITS } from '../src/data/units.ts';
+import { ROSTER } from '../src/data/units.ts';
 import { Match, muster, SQUAD_COST } from '../src/match/match.ts';
 import { Sim } from '../src/sim/sim.ts';
 
@@ -28,7 +28,7 @@ function play(seed: number, smart: boolean) {
     m.finishRound(sim.winner, sim.winner < 0 ? 0 : sim.survivingValue(sim.winner));
   }
   const red = m.squads.filter((s) => s.team === 1);
-  return { rounds: m.history.length, red: m.health[1] > 0, seconds, troops, types: UNITS.map((_, t) => red.filter((s) => s.type === t).length / red.length) };
+  return { rounds: m.history.length, red: m.health[1] > 0, seconds, troops, types: ROSTER.map((_, t) => red.filter((s) => s.type === t).length / red.length) };
 }
 
 if (!isMainThread) {
@@ -49,5 +49,5 @@ if (!isMainThread) {
   const rounds = all.map((r) => r.rounds).sort((a, b) => a - b);
   console.log(`${all.length} matches: ${avg((r) => r.rounds).toFixed(1)} rounds (${rounds[0]}-${rounds.at(-1)}), red wins ${(avg((r) => +r.red) * 100).toFixed(0)}%`);
   console.log(`battle ${avg((r) => r.seconds.reduce((p, c) => p + c, 0) / r.seconds.length).toFixed(0)}s on average, longest ${Math.max(...all.flatMap((r) => r.seconds)).toFixed(0)}s; ${avg((r) => r.troops).toFixed(0)} troops per side in the last round`);
-  console.log('red bought: ' + UNITS.map((u, t) => `${u.name} ${(avg((r) => r.types[t]) * 100).toFixed(0)}%`).join(', '));
+  console.log('red bought: ' + ROSTER.map((u, t) => `${u.name} ${(avg((r) => r.types[t]) * 100).toFixed(0)}%`).join(', '));
 }

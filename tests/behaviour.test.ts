@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SOLDIER } from '../src/data/units.ts';
+import { RIDER, SOLDIER } from '../src/data/units.ts';
 import type { SpawnUnit } from '../src/sim/scenario.ts';
 import { Reason, Sim } from '../src/sim/sim.ts';
 import { DEFAULT_TUNING, type Tuning } from '../src/sim/tuning.ts';
@@ -84,23 +84,48 @@ test('a fully ringed soldier cannot move', () => {
   expect(walked / 10).toBeLessThan(0.3);
 });
 
-test('units rarely reverse direction from one moment to the next', () => {
-  const sim = new Sim(armies([144, 0], [144, 0]), 5);
-  const px = sim.x.slice(), py = sim.y.slice();
-  const vx = new Float64Array(sim.n), vy = new Float64Array(sim.n);
+test.each([
+  ['soldiers', [144], SOLDIER, 0.1], ['wolf riders beside soldiers', [96, 0, 0, 0, 20], RIDER, 0.08], ['wolf riders alone', [0, 0, 0, 0, 40], RIDER, 0.08],
+])('%s rarely reverse direction from one moment to the next', (_, army, type, limit) => {
   let moves = 0, reversals = 0;
-  while (sim.winner === null) {
-    sim.step();
-    if (sim.tick % 5) continue;
-    for (let i = 0; i < sim.n; i++) {
-      const nx = sim.x[i] - px[i], ny = sim.y[i] - py[i];
-      const l = Math.hypot(nx, ny), p = Math.hypot(vx[i], vy[i]);
-      if (sim.alive[i] && l > 0.2 && p > 0.2) {
-        moves++;
-        if (nx * vx[i] + ny * vy[i] < -0.5 * l * p) reversals++;
+  for (let seed = 1; seed <= 4; seed++) {
+    const sim = new Sim(armies(army, army), seed);
+    const px = sim.x.slice(), py = sim.y.slice();
+    const vx = new Float64Array(sim.n), vy = new Float64Array(sim.n);
+    while (sim.winner === null) {
+      sim.step();
+      if (sim.tick % 5) continue;
+      for (let i = 0; i < sim.n; i++) {
+        const nx = sim.x[i] - px[i], ny = sim.y[i] - py[i];
+        const l = Math.hypot(nx, ny), p = Math.hypot(vx[i], vy[i]);
+        if (sim.alive[i] && sim.type[i] === type && l > 0.2 && p > 0.2) {
+          moves++;
+          if (nx * vx[i] + ny * vy[i] < -0.5 * l * p) reversals++;
+        }
+        vx[i] = nx; vy[i] = ny; px[i] = sim.x[i]; py[i] = sim.y[i];
       }
-      vx[i] = nx; vy[i] = ny; px[i] = sim.x[i]; py[i] = sim.y[i];
     }
   }
-  expect(reversals / moves).toBeLessThan(0.1);
+  expect(reversals / moves).toBeLessThan(limit);
+}, 20000);
+
+test('nobody holds out for a distant target while another enemy is within reach', () => {
+  const sim = new Sim(armies([96], [96]), 2);
+  let ready = 0, ignoring = 0;
+  while (sim.seconds < 30 && sim.winner === null) {
+    sim.step();
+    for (let i = 0; i < sim.n; i++) {
+      if (!sim.alive[i] || sim.rooted[i] > 0) continue;
+      const reach = sim.defs[SOLDIER].reach + 2 * sim.defs[SOLDIER].radius;
+      const gap = (j: number) => Math.hypot(sim.x[i] - sim.x[j], sim.y[i] - sim.y[j]);
+      let any = false;
+      for (let j = 0; j < sim.n && !any; j++) any = sim.alive[j] === 1 && sim.team[j] !== sim.team[i] && gap(j) < reach - 0.1;
+      if (!any) continue;
+      ready++;
+      const t = sim.target[i];
+      if (t >= 0 && sim.alive[t] && gap(t) > reach + 0.1) ignoring++;
+    }
+  }
+  expect(ready).toBeGreaterThan(0);
+  expect(ignoring / ready).toBeLessThan(0.1);
 });

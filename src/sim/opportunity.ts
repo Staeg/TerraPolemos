@@ -16,8 +16,8 @@ export class OpportunityMap {
   private readonly foes = new Float64Array(W * D);
   private readonly taken = new Float64Array(W * D);
 
-  /** With `hunt`, only ranged enemies are goals and melee enemies are obstacles to ride around. */
-  update(sim: Sim, team: number, congestion: number, hunt: boolean): void {
+  /** `reaches`: 1 for enemies on the ground, 2 in the air, 3 for both. `flying`: made for fliers, whom troops below do not hold up. `skip` marks enemies to ignore. */
+  update(sim: Sim, team: number, congestion: number, reaches = 3, flying = false, skip: Uint8Array | null = null): void {
     const { field, cost, foes, taken } = this;
     cost.fill(1);
     foes.fill(0);
@@ -27,16 +27,10 @@ export class OpportunityMap {
       const c = cellAt(sim.x[i], sim.y[i]);
       const def = sim.defs[sim.type[i]];
       if (sim.team[i] !== team) {
-        if (hunt && def.projectile === 0) {
-          for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) {
-            const k = c + r * W + q;
-            if (k >= 0 && k < cost.length) cost[k] += (Math.abs(r) < 2 && Math.abs(q) < 2 ? 1.5 : 0.5) * def.menace;
-          }
-          continue;
-        }
+        if (!(reaches & (sim.flying[i] ? 2 : 1)) || skip?.[i]) continue;
         foes[c]++;
         taken[c] += sim.attackers[i] / (3 + Math.floor(def.radius * 6));
-      } else {
+      } else if ((sim.flying[i] === 1) === flying) {
         const area = (def.radius * def.radius) / 0.1225;
         cost[c] += congestion * area * (sim.engaged[i] > 0 ? 1 : 0.25);
       }

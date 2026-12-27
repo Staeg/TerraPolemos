@@ -11,7 +11,7 @@ const RANGES: Record<string, [number, number]>[] = [
   { health: [400, 1600], damage: [30, 120], speed: [2.6, 3.6] },
   { health: [35, 80], damage: [8, 30], reach: [14, 28], speed: [1.8, 3.8] },
   { health: [35, 80], damage: [12, 50], reach: [15, 24], blast: [1.8, 3.2], speed: [2.6, 3.4] },
-  { health: [70, 170], damage: [10, 30], speed: [6, 8.5] },
+  { health: [70, 220], damage: [10, 30], speed: [6, 8.5] },
 ];
 const seconds = Number(process.argv[2] ?? 50), file = process.argv[3] ?? 'tuned.json', from = process.argv[4];
 const base: Stats = RANGES.map((r, t) => Object.fromEntries(Object.keys(r).map((k) => [k, (UNITS[t] as unknown as Record<string, number>)[k]])));

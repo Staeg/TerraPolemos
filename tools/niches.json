@@ -1,0 +1,227 @@
+[
+ {
+  "unit": "soldier",
+  "mine": [
+   "wizard"
+  ],
+  "theirs": [
+   "soldier",
+   "soldier",
+   "archer"
+  ],
+  "how": [
+   "line",
+   "line"
+  ]
+ },
+ {
+  "unit": "troll",
+  "mine": [
+   "priest"
+  ],
+  "theirs": [
+   "titan",
+   "wizard",
+   "titan",
+   "wizard"
+  ],
+  "how": [
+   "tight",
+   "aside"
+  ]
+ },
+ {
+  "unit": "archer",
+  "mine": [
+   "titan"
+  ],
+  "theirs": [
+   "titan",
+   "necromancer",
+   "titan"
+  ],
+  "how": [
+   "split",
+   "aside"
+  ]
+ },
+ {
+  "unit": "wizard",
+  "mine": [
+   "necromancer",
+   "imp"
+  ],
+  "theirs": [
+   "archer",
+   "archer",
+   "archer",
+   "archer",
+   "archer"
+  ],
+  "how": [
+   "deep",
+   "tight"
+  ]
+ },
+ {
+  "unit": "rider",
+  "mine": [
+   "imp"
+  ],
+  "theirs": [
+   "wizard",
+   "gargoyle",
+   "wizard"
+  ],
+  "how": [
+   "tight",
+   "tight"
+  ]
+ },
+ {
+  "unit": "necromancer",
+  "mine": [
+   "dragon",
+   "soldier"
+  ],
+  "theirs": [
+   "wizard",
+   "imp",
+   "wizard",
+   "imp",
+   "wizard",
+   "imp"
+  ],
+  "how": [
+   "tight",
+   "line"
+  ]
+ },
+ {
+  "unit": "priest",
+  "mine": [
+   "rider"
+  ],
+  "theirs": [
+   "titan",
+   "wizard",
+   "titan"
+  ],
+  "how": [
+   "wide",
+   "wide"
+  ]
+ },
+ {
+  "unit": "berserker",
+  "mine": [
+   "priest"
+  ],
+  "theirs": [
+   "troll",
+   "priest"
+  ],
+  "how": [
+   "line",
+   "line"
+  ]
+ },
+ {
+  "unit": "strider",
+  "mine": [
+   "witch",
+   "priest"
+  ],
+  "theirs": [
+   "troll",
+   "troll",
+   "titan",
+   "archer"
+  ],
+  "how": [
+   "line",
+   "line"
+  ]
+ },
+ {
+  "unit": "dragon",
+  "mine": [
+   "rider"
+  ],
+  "theirs": [
+   "berserker",
+   "imp",
+   "berserker",
+   "imp",
+   "berserker"
+  ],
+  "how": [
+   "wide",
+   "line"
+  ]
+ },
+ {
+  "unit": "imp",
+  "mine": [
+   "imp"
+  ],
+  "theirs": [
+   "titan",
+   "necromancer",
+   "titan"
+  ],
+  "how": [
+   "aside",
+   "line"
+  ]
+ },
+ {
+  "unit": "gargoyle",
+  "mine": [
+   "imp",
+   "dragon"
+  ],
+  "theirs": [
+   "troll",
+   "dragon",
+   "troll",
+   "dragon",
+   "troll",
+   "dragon"
+  ],
+  "how": [
+   "aside",
+   "deep"
+  ]
+ },
+ {
+  "unit": "titan",
+  "mine": [
+   "dragon"
+  ],
+  "theirs": [
+   "rider",
+   "witch"
+  ],
+  "how": [
+   "aside",
+   "deep"
+  ]
+ },
+ {
+  "unit": "witch",
+  "mine": [
+   "imp",
+   "necromancer"
+  ],
+  "theirs": [
+   "titan",
+   "archer",
+   "titan"
+  ],
+  "how": [
+   "line",
+   "aside"
+  ]
+ }
+]

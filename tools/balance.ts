@@ -1,10 +1,10 @@
 // Balance report. node tools/balance.ts [seeds per setup=10] [rule numbers...]
 // Set SEED_OFFSET to use battles that tuning never saw.
-// Each rule is fought at several army sizes, in three placements, with sides swapped.
+// Each rule is fought at several army sizes, in five placements, with sides swapped.
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { ARCHER as A, RIDER as R, SOLDIER as S, TROLL as T, UNITS, WIZARD as W } from '../src/data/units.ts';
-import { lineUp, type Layout } from '../src/sim/scenario.ts';
+import { lineUp, type Layout, type SpawnUnit } from '../src/sim/scenario.ts';
 import { Sim } from '../src/sim/sim.ts';
 
 export interface Rule { name: string; win: number[]; lose: number[]; scales: number[]; required: boolean }
@@ -22,7 +22,13 @@ export const RULES: Rule[] = [
   })),
   solo(R, A, false), solo(R, W, false), solo(S, R, false),
 ];
-const LAYOUTS: Layout[] = ['mixed', 'blocks', 'scattered'];
+// Real boards are rarely head-on: 'offset' moves the armies apart sideways, 'deep' puts archers and wizards in the board's third row,
+// where players and the AI usually place them.
+const THIRD_ROW = 27.9;
+const LAYOUTS: { order: Layout; aside: number; deep: boolean }[] = [
+  { order: 'mixed', aside: 0, deep: false }, { order: 'blocks', aside: 0, deep: false }, { order: 'scattered', aside: 0, deep: false },
+  { order: 'mixed', aside: 12, deep: false }, { order: 'mixed', aside: 0, deep: true },
+];
 interface Job { rule: number; scale: number; layout: number; seed: number; swap: boolean }
 export interface Outcome extends Job { won: number; seconds: number; left: number }
 
@@ -31,8 +37,17 @@ function fight(job: Job): Outcome {
   const units = (squads: number[]) => squads.map((n, t) => n * job.scale * UNITS[t].squadSize);
   const side = job.swap ? 1 : 0;
   const layout = LAYOUTS[job.layout];
+  // Half the distance each way, in opposite directions.
+  const army = (team: number, squads: number[], shuffle: number) => {
+    const away = team === 0 ? -1 : 1, ranged = (u: SpawnUnit) => UNITS[u.type].projectile > 0;
+    const line = lineUp(team, units(squads), layout.order, shuffle);
+    const depths = line.filter(ranged).map((u) => Math.abs(u.y));
+    // Moves the middle of the ranged troops to the third row.
+    const back = layout.deep && depths.length ? Math.max(0, THIRD_ROW - (Math.min(...depths) + Math.max(...depths)) / 2) : 0;
+    return line.map((u) => ({ ...u, x: u.x + (away * layout.aside) / 2, y: u.y + (ranged(u) ? away * back : 0) }));
+  };
   const sim = new Sim([
-    ...lineUp(side, units(r.win), layout, job.seed), ...lineUp(1 - side, units(r.lose), layout, job.seed + 50),
+    ...army(side, r.win, job.seed), ...army(1 - side, r.lose, job.seed + 50),
   ].sort((p, q) => p.team - q.team), job.seed * 31 + job.scale + job.layout * 1000003);
   while (sim.winner === null) sim.step();
   const total = r.win.reduce((p, c) => p + c, 0) * job.scale;
@@ -70,7 +85,7 @@ export function makePool() {
 
 export function jobsFor(rules: number[], seeds: number, offset = 0): Job[] {
   const jobs: Job[] = [];
-  for (const rule of rules) for (const scale of RULES[rule].scales) for (let layout = 0; layout < 3; layout++) {
+  for (const rule of rules) for (const scale of RULES[rule].scales) for (let layout = 0; layout < LAYOUTS.length; layout++) {
     for (let seed = 1; seed <= seeds; seed++) jobs.push({ rule, scale, layout, seed: seed + offset, swap: seed % 2 === 0 });
   }
   return jobs;

@@ -1,4 +1,4 @@
-import { UNITS } from './data/units.ts';
+import { plural, ROSTER, UNITS } from './data/units.ts';
 import { REASON_COLORS, Scene } from './render/scene.ts';
 import { STRIDE, type Frame, type ToWorker } from './sim/protocol.ts';
 import { lineUp, type SpawnUnit } from './sim/scenario.ts';
@@ -7,13 +7,18 @@ import { DEFAULT_TUNING, type Tuning } from './sim/tuning.ts';
 import { button, byId, el } from './ui/dom.ts';
 import './ui/sandbox.css';
 
-// Soldiers, trolls, archers, wizards, wolf riders.
+// Troops of each type, in the order of the roster; missing ones are 0.
 const PRESETS: [string, [number[], number[]]][] = [
   ['2 to 1', [[96, 0, 0, 0, 0], [48, 0, 0, 0, 0]]],
   ['One of each', [[24, 3, 14, 6, 10], [24, 3, 14, 6, 10]]],
   ['Late game', [[120, 15, 70, 30, 50], [120, 15, 70, 30, 50]]],
   ['Trolls v soldiers', [[0, 6, 0, 0, 0], [48, 0, 0, 0, 0]]],
-  ['Riders v back line', [[24, 0, 0, 0, 20], [48, 0, 28, 0, 0]]],
+  ['Riders v archers', [[24, 0, 0, 0, 20], [48, 0, 28, 0, 0]]],
+  ['Whole roster', [ROSTER.map((u) => u.squadSize), ROSTER.map((u) => u.squadSize)]],
+  ['Necromancers', [[72, 0, 0, 0, 0, 15], [96]]],
+  ['Air battle', [[0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 32], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 18]]],
+  ['Divebomb', [[0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 12], [72]]],
+  ['Titan v archers', [[24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [24, 0, 28]]],
   ['Even 1,000', [[600, 15, 200, 60, 120], [600, 15, 200, 60, 120]]],
 ];
 const SLIDERS: [keyof Tuning, string, string, number, number, number][] = [
@@ -65,9 +70,9 @@ function setSpeed(v: number): void {
   for (const [s, b] of speeds) b.setAttribute('aria-pressed', String(s === v));
 }
 
-const armyInputs = UNITS.map((def, type) => [0, 1].map((team) => {
+const armyInputs = ROSTER.map((def, type) => [0, 1].map((team) => {
   const input = el('input', { type: 'number', min: '0', max: '1000' });
-  input.setAttribute('aria-label', `${team ? 'Red' : 'Blue'} ${def.name.toLowerCase()}s`);
+  input.setAttribute('aria-label', `${team ? 'Red' : 'Blue'} ${plural(def).toLowerCase()}`);
   input.onchange = () => {
     armies[team][type] = Math.min(Number(input.max), Math.max(0, Math.round(Number(input.value) || 0)));
     start();
@@ -76,7 +81,7 @@ const armyInputs = UNITS.map((def, type) => [0, 1].map((team) => {
   return input;
 }));
 function showArmies(): void {
-  armyInputs.forEach((pair, type) => pair.forEach((input, team) => { input.value = String(armies[team][type]); }));
+  armyInputs.forEach((pair, type) => pair.forEach((input, team) => { input.value = String(armies[team][type] ?? 0); }));
 }
 
 const seedText = el('span', { className: 'muted' });
@@ -122,7 +127,7 @@ panel.append(
     start();
   }))),
   el('div', { className: 'army' }, el('span'), el('span', { className: 'blue', textContent: 'Blue' }), el('span', { className: 'red', textContent: 'Red' })),
-  ...UNITS.map((def, type) => el('div', { className: 'army' }, `${def.name}s`, ...armyInputs[type])),
+  ...ROSTER.map((def, type) => el('div', { className: 'army' }, plural(def), ...armyInputs[type])),
   el('div', { className: 'row' }, button('Replay', () => restart(seed)), button('New seed', () => restart(seed + 1)), seedText),
   el('h2', { textContent: 'Time' }),
   el('div', { className: 'row' }, ...speeds.map(([, b]) => b), button('Step', () => { setSpeed(0); send({ kind: 'step' }); })),
@@ -155,7 +160,7 @@ function show(frame: Frame): void {
   );
   if (scene.colorByReason) {
     const counts = REASON_TEXT.map(() => 0);
-    for (let i = 0; i < units.length; i++) if (frame.units[i * STRIDE + 4] > 0) counts[frame.units[i * STRIDE + 5]]++;
+    for (let i = 0; i * STRIDE < frame.units.length; i++) if (frame.units[i * STRIDE + 4] > 0) counts[frame.units[i * STRIDE + 5]]++;
     counts.forEach((c, k) => { legendCounts[k].textContent = String(c); });
   }
   const s = frame.inspection;

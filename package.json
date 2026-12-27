@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "balance": "node tools/balance.ts",
+    "roster": "node tools/roster.ts",
     "tune": "node tools/tune.ts",
     "matches": "node tools/matches.ts",
     "bench": "node tools/bench.ts"

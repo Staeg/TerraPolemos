@@ -1,6 +1,7 @@
 import type { AiReply, AiRequest } from './ai/worker.ts';
 import type { Difficulty, Placement } from './ai/opponent.ts';
-import { UNITS } from './data/units.ts';
+import { describe, STATUSES } from './data/abilities.ts';
+import { plural, ROSTER, UNITS } from './data/units.ts';
 import { hexAt } from './match/board.ts';
 import { Match, muster, SQUAD_COST, START_HEALTH, type PlacedSquad, type RoundResult } from './match/match.ts';
 import { Scene } from './render/scene.ts';
@@ -38,8 +39,8 @@ let endedAt = 0;
 function newMatch(level: Difficulty): void {
   difficulty = level;
   match = new Match();
-  scene.view(viewDistance());
   startPlacing();
+  scene.view(viewDistance());
 }
 
 function startPlacing(): void {
@@ -108,7 +109,9 @@ function endBattle(frame: Frame): void {
 // --- Drawing -------------------------------------------------------------
 function viewDistance(): number {
   // Narrow windows need to stand further back to see the whole board.
-  return Math.min(150, 118 * Math.max(1, 1.5 / (innerWidth / innerHeight)));
+  // So do those where the shop takes up much of the height.
+  const covered = Math.max(0, bottom.offsetHeight - 150) / innerHeight;
+  return Math.min(150, 118 * Math.max(1 + covered, 1.5 / (innerWidth / innerHeight)));
 }
 function say(text: string): void { notice.textContent = text; }
 
@@ -121,12 +124,13 @@ function refresh(): void {
   });
   drawTop();
   drawBottom();
+  scene.setInsets(0, bottom.offsetHeight + 12);
 }
 
 /** Takes a troop type from the shop, showing its temperament while you choose where to put it. */
 function pickUp(type: number | null): void {
   holding = type === null ? null : { type };
-  say(type === null ? '' : `${UNITS[type].name}s. ${UNITS[type].temperament}`);
+  say(type === null ? '' : `${plural(UNITS[type])}. ${UNITS[type].temperament}${(UNITS[type].abilities ?? []).map((a) => ` ${a.name}: ${describe(a)}`).join('')}`);
   drawBottom();
 }
 
@@ -169,13 +173,13 @@ function drawBottom(): void {
   bottom.className = 'shop';
   const gold = match.gold[0], canBuy = gold >= SQUAD_COST && phase === 'placing';
   bottom.replaceChildren(
-    el('div', { className: 'cards' }, ...UNITS.map((def, type) => {
+    el('div', { className: 'cards' }, ...ROSTER.map((def, type) => {
       const card = el('button', {
-        type: 'button', className: 'card', disabled: !canBuy, title: `${def.name}s. ${def.temperament}`,
+        type: 'button', className: 'card', disabled: !canBuy, title: `${plural(def)}. ${def.temperament}`,
         onclick: () => { pickUp(holding?.type === type && !holding.squad ? null : type); },
       }, pictures[type].cloneNode() as HTMLElement,
       el('strong', { textContent: def.name }),
-      el('span', { textContent: `${def.squadSize} troops` }),
+      el('span', { textContent: def.squadSize === 1 ? '1 troop' : `${def.squadSize} troops` }),
       el('small', { textContent: def.temperament.split(':')[0] }));
       card.setAttribute('aria-pressed', String(holding?.type === type && !holding.squad));
       return card;
@@ -234,6 +238,12 @@ function showResult(r: RoundResult): void {
   ));
 }
 
+const STATUS_TEXT = {
+  cursed: (v: number) => `misses ${Math.round(v * 100)}%`,
+  frenzied: (v: number) => `attacks ${Math.round(v * 100)}% faster`,
+  stunned: () => 'cannot act',
+};
+
 function drawInspector(frame: Frame): void {
   const s = frame.inspection;
   inspector.hidden = !s;
@@ -246,7 +256,8 @@ function drawInspector(frame: Frame): void {
     el('p', {}, el('strong', { textContent: s.alive ? REASON_TEXT[s.reason] : 'Fallen' })),
     el('dl', {}, ...fact('Health', `${Math.ceil(s.hp)} / ${def.health}`),
       ...fact('Enemies within 1m', `${s.engaged} (accepts ${s.tolerance.toFixed(0)})`),
-      ...fact('Movement speed', `${Math.round(s.speedFraction * 100)}%`)),
+      ...fact('Movement speed', `${Math.round(s.speedFraction * 100)}%`),
+      ...(s.alive ? STATUSES.flatMap((name, k) => (s.statuses[k] > 0 ? fact(name[0].toUpperCase() + name.slice(1), STATUS_TEXT[name](s.statuses[k])) : [])) : [])),
   );
 }
 
@@ -279,7 +290,7 @@ canvas.addEventListener('pointerup', (e) => {
     if (match.movable(squad)) {
       holding = holding?.squad === squad ? null : { type: squad.type, squad };
       say(holding ? 'Click a free hex to move this squad, or sell it.' : '');
-    } else say(`${UNITS[squad.type].name}s from round ${squad.round} hold their ground.`);
+    } else say(`${plural(UNITS[squad.type])} from round ${squad.round} hold their ground.`);
     drawBottom();
   } else if (holding?.squad) {
     match.move(holding.squad, hex.col, hex.row);
@@ -296,8 +307,9 @@ canvas.addEventListener('pointerup', (e) => {
 addEventListener('keydown', (e) => {
   if (dialog.open) return;
   if (e.key === 'Escape' && holding) { holding = null; drawBottom(); }
-  const type = Number(e.key) - 1;
-  if (phase === 'placing' && type >= 0 && type < UNITS.length && match.gold[0] >= SQUAD_COST) pickUp(type);
+  // 1-9, then 0 for the tenth.
+  const type = e.key === '0' ? 9 : Number(e.key) - 1;
+  if (phase === 'placing' && type >= 0 && type < ROSTER.length && match.gold[0] >= SQUAD_COST) pickUp(type);
 });
 
 // --- Loop ----------------------------------------------------------------

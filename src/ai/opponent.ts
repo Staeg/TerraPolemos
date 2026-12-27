@@ -1,4 +1,4 @@
-import { UNITS } from '../data/units.ts';
+import { ROSTER } from '../data/units.ts';
 import { COLS, ROWS } from '../match/board.ts';
 import { muster } from '../match/match.ts';
 import { Sim } from '../sim/sim.ts';
@@ -16,20 +16,20 @@ const SKILL: Record<Difficulty, { ideas: number; ms: number; careless: number }>
 /** Practice battles stop here; the side with more left is judged ahead. */
 const PRACTICE_SECONDS = 30;
 
-/** Sensible placements for `count` new squads: fighters forward, shooters behind, riders out wide. */
+/** Sensible placements for `count` new squads: fighters forward, shooters and casters behind, fast troops out wide. */
 export function sketch(count: number, mine: Placement[], random: () => number): Placement[] {
   const taken = new Set(mine.map((s) => s.col + s.row * COLS));
   // Each idea leans towards a couple of troop types, so ideas differ from each other.
-  const lean = UNITS.map(() => random() ** 2 + 0.05);
+  const lean = ROSTER.map(() => random() ** 2 + 0.05);
   const total = lean.reduce((p, c) => p + c, 0);
   const centre = 3 + random() * (COLS - 7);
   const out: Placement[] = [];
   for (let k = 0; k < count && taken.size < COLS * ROWS; k++) {
     let roll = random() * total, type = 0;
-    while (type < UNITS.length - 1 && (roll -= lean[type]) > 0) type++;
-    const def = UNITS[type];
-    const wantRow = def.projectile > 0 ? 2 + random() * 1.5 : random() * 1.4;
-    const wantCol = def.hunter ? (random() < 0.5 ? 0 : COLS - 1) : centre + (random() - 0.5) * 7;
+    while (type < ROSTER.length - 1 && (roll -= lean[type]) > 0) type++;
+    const def = ROSTER[type];
+    const wantRow = def.post === 'back' ? 2 + random() * 1.5 : random() * 1.4;
+    const wantCol = def.post === 'wing' ? (random() < 0.5 ? 0 : COLS - 1) : centre + (random() - 0.5) * 7;
     let best = -1, bestD = Infinity;
     for (let c = 0; c < COLS * ROWS; c++) {
       if (taken.has(c)) continue;

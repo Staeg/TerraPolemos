@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { chooseSquads, practise, type Known } from '../src/ai/opponent.ts';
 import { ARCHER, SOLDIER, TROLL, WIZARD } from '../src/data/units.ts';
 import { COLS, hexAt, hexCentre, ROWS } from '../src/match/board.ts';
-import { Match, muster } from '../src/match/match.ts';
+import { Match, muster, START_HEALTH } from '../src/match/match.ts';
 import { ARENA_X, ARENA_Y } from '../src/sim/scenario.ts';
 
 test('every hex is found from its own centre, and the sides mirror each other', () => {
@@ -54,7 +54,7 @@ test('losing costs health until the match ends', () => {
   const m = new Match();
   while (!m.over) m.finishRound(1, 5);
   expect(m.health[0]).toBe(0);
-  expect(m.health[1]).toBe(100);
+  expect(m.health[1]).toBe(START_HEALTH);
   expect(m.buy(0, SOLDIER, 0, 0)).toBeNull();
 });
 

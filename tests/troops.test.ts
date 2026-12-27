@@ -43,21 +43,55 @@ test('a wizard blast hurts a crowd but never its own side', () => {
   expect(sim.hp[7]).toBe(1e9);
 });
 
-test('wolf riders go around the front line to reach the archers', () => {
-  let first = 0, runs = 0;
+test('wolf riders set off at once, whatever the enemy brought', () => {
+  for (const enemy of [[48], [48, 0, 14]]) {
+    const sim = new Sim(armies([48, 0, 0, 0, 10], enemy), 1);
+    while (sim.seconds < 1.5) sim.step();
+    for (let i = 0; i < sim.n; i++) if (sim.type[i] === RIDER) expect(sim.travelled[i]).toBeGreaterThan(3);
+  }
+});
+
+test('wolf riders fight the front line they meet instead of seeking out archers', () => {
+  let soldiers = 0, all = 0;
   for (let seed = 1; seed <= 8; seed++) {
-    const sim = new Sim(armies([0, 0, 0, 0, 10], [48, 0, 28]), seed, undefined, undying);
-    let hunted = false;
-    while (sim.seconds < 15) {
+    const sim = new Sim(armies([0, 0, 0, 0, 10], [96, 0, 28]), seed, undefined, undying);
+    while (sim.seconds < 10) {
       sim.step();
-      for (let i = 0; i < sim.n; i++) {
-        if (sim.type[i] === RIDER && sim.target[i] >= 0 && sim.type[sim.target[i]] === ARCHER && sim.engaged[i] > 0) hunted = true;
+      for (let i = 0; i < sim.n; i++) if (sim.type[i] === RIDER && sim.rooted[i] > 0 && sim.target[i] >= 0) {
+        all++;
+        if (sim.type[sim.target[i]] === SOLDIER) soldiers++;
       }
     }
-    runs++;
-    if (hunted) first++;
   }
-  expect(first / runs).toBeGreaterThan(0.8);
+  expect(all).toBeGreaterThan(0);
+  expect(soldiers / all).toBeGreaterThan(0.8);
+});
+
+test('two engaged enemies stop a wolf rider dead', () => {
+  const units: SpawnUnit[] = [{ x: 0, y: 0, team: 0, type: RIDER }];
+  for (const x of [-1.4, 1.4]) units.push({ x, y: 0, team: 1, type: SOLDIER });
+  const sim = new Sim(units, 1, undefined, undying);
+  sim.step();
+  expect(sim.engaged[0]).toBe(2);
+  expect(sim.speedFraction(0)).toBe(0);
+});
+
+test('archers back away from trolls that get close', () => {
+  let close = 0, leaving = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const sim = new Sim(armies([0, 6], [0, 0, 28]), seed);
+    while (sim.winner === null) {
+      sim.step();
+      for (let i = 0; i < sim.n; i++) if (sim.alive[i] && sim.type[i] === ARCHER) {
+        let near = Infinity;
+        for (let j = 0; j < sim.n; j++) if (sim.alive[j] && sim.team[j] !== sim.team[i]) near = Math.min(near, Math.hypot(sim.x[i] - sim.x[j], sim.y[i] - sim.y[j]));
+        if (near > 6) continue;
+        close++;
+        if (sim.reason[i] === Reason.BackingOffOutnumbered || sim.reason[i] === Reason.BackingOffSurrounded) leaving++;
+      }
+    }
+  }
+  expect(leaving / close).toBeGreaterThan(0.25);
 });
 
 test('mixed battles are deterministic, including projectiles', () => {

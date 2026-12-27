@@ -2,7 +2,7 @@ import { spawnSquad, type SpawnUnit } from '../sim/scenario.ts';
 import { COLS, hexCentre, ROWS } from './board.ts';
 
 export const SQUAD_COST = 100;
-export const START_HEALTH = 100;
+export const START_HEALTH = 170;
 const INCOME = [300, 200, 300, 300, 400, 400, 500, 500];
 /** Damage to the loser of a round: a base amount plus this much per surviving enemy squad. */
 const BASE_DAMAGE = 6;

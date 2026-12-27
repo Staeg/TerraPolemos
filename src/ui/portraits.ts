@@ -21,9 +21,9 @@ export function portraits(size = 192): HTMLImageElement[] {
     const c = new THREE.Color(0x2f6fd0);
     crowd.paint.array.set([c.r, c.g, c.b, 0]);
     scene.add(crowd.mesh);
-    const h = look.height;
+    const h = look.size ?? look.height;
     camera.position.set(0, h * 0.75, h * 2.75);
-    camera.lookAt(0, h * 0.52, 0);
+    camera.lookAt(0, look.height * 0.52, 0);
     renderer.render(scene, camera);
     const image = new Image(size, size);
     image.src = renderer.domElement.toDataURL();

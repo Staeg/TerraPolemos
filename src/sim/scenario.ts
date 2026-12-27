@@ -32,7 +32,7 @@ export function spawnSquad(s: Squad, count = UNITS[s.type].squadSize): SpawnUnit
 export type Layout = 'mixed' | 'blocks' | 'scattered';
 
 /**
- * A sensible default placement: melee squads in front, riders on the wings, ranged squads behind.
+ * A sensible default placement: melee squads in front, riders, imps and gargoyles on the wings, ranged squads behind.
  * counts[type] is in units. Layouts vary how squad types are ordered within their rows.
  */
 export function lineUp(team: number, counts: number[], layout: Layout = 'mixed', shuffle = 1, columns = COLUMNS): SpawnUnit[] {
@@ -40,8 +40,8 @@ export function lineUp(team: number, counts: number[], layout: Layout = 'mixed',
   counts.forEach((total, type) => {
     const def = UNITS[type], squads: Slot[] = [];
     for (let left = total; left > 0; left -= def.squadSize) squads.push({ type, count: Math.min(left, def.squadSize) });
-    if (def.hunter) wings.push(...squads);
-    else (def.projectile > 0 ? back : front).push(squads);
+    if (def.post === 'wing') wings.push(...squads);
+    else (def.post === 'back' ? back : front).push(squads);
   });
   const arrange = (groups: Slot[][]): Slot[] => {
     if (layout === 'blocks') return groups.flat();

@@ -36,10 +36,10 @@ button.link { background: none; border: 0; padding: 2px 6px; color: var(--muted)
 #bottom { position: fixed; left: 12px; right: 12px; bottom: 12px; width: fit-content; margin: 0 auto; padding: 12px; background: var(--panel); border-radius: 8px; }
 #bottom.battle { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 #bottom.shop { display: flex; gap: 14px; align-items: stretch; }
-.cards { display: grid; grid-template-columns: repeat(5, 146px); gap: 8px; }
-.card { display: grid; grid-template-columns: 58px 1fr; align-content: center; column-gap: 8px; text-align: left; padding: 8px; align-items: start; }
-.card img { grid-row: 1 / 4; width: 58px; height: 58px; object-fit: contain; }
-.card strong { font-family: var(--display); font-size: 16px; line-height: 1.15; }
+.cards { display: grid; grid-template-columns: repeat(7, 142px); gap: 6px; }
+.card { display: grid; grid-template-columns: 38px 1fr; align-content: center; column-gap: 6px; text-align: left; padding: 6px; align-items: start; }
+.card img { grid-row: 1 / 4; width: 38px; height: 44px; object-fit: contain; }
+.card strong { font-family: var(--display); font-size: 14.5px; line-height: 1.15; }
 .card span { font-size: 13px; opacity: .8; }
 .card small { font-size: 13px; line-height: 1.2; opacity: .8; }
 .card[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #2a1f05; }
@@ -64,15 +64,19 @@ dialog::backdrop { background: #10171552; }
 .glossary .head { display: flex; justify-content: space-between; align-items: center; }
 .glossary article { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .glossary article img { width: 110px; height: 110px; object-fit: contain; }
-.glossary article p { margin: 4px 0 10px; }
+.glossary article p { margin: 4px 0 10px; } .ability strong { color: var(--gold); }
 .glossary .rules { grid-template-columns: 130px 1fr; gap: 10px 14px; } .rules dt { color: var(--gold); } .rules dd { text-align: left; }
 
-@media (max-width: 1000px) {
+@media (max-width: 1240px) {
   #bottom.shop { flex-direction: column; width: auto; }
-  .cards { grid-template-columns: repeat(5, 1fr); }
-  .card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 6px 2px; } .card img { grid-row: auto; }
-  .card strong { font-size: 14px; } .card span { font-size: 12px; }
+  .cards { grid-template-columns: repeat(7, 1fr); }
+  .card { grid-template-columns: 34px 1fr; column-gap: 6px; padding: 4px 6px; } .card img { grid-row: 1 / 3; width: 34px; height: 34px; }
+  .card strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; } .card span { font-size: 12px; } .card small { display: none; }
   .actions { grid-template-columns: 1fr auto auto; align-items: center; text-align: left; }
+}
+@media (max-width: 900px) {
+  .card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 4px 1px; } .card img { grid-row: auto; }
+  .card strong { font-size: 12px; max-width: 100%; } .card span { display: none; }
 }
 @media (max-width: 520px) { .levels { grid-template-columns: 1fr; } .glossary article { grid-template-columns: 1fr; } #top { gap: 10px; padding: 8px 10px; } .actions .muted { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
